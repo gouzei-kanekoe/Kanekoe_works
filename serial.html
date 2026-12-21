@@ -204,6 +204,10 @@
       transition: color 0.2s ease;
     }
 
+    .quote-grid .char.is-emphasized {
+      font-weight: 900;
+    }
+
     .quote-grid .char.is-upside-down {
       transform: translateY(0.07em) rotate(180deg);
       transform-origin: center;
@@ -989,7 +993,10 @@
       title: '《判上判》',
       type: '隨筆',
       teaser: '十四行詩短輯',
-      quote: '批判諸世萬物，以詩篇為我發聲。',
+      quote: [
+        '我把批判諸世', '萬物的任務，', '交由詩篇',
+        '為我**發聲；**', '為我**叫喊**；', '為我**慟哭**'
+      ],
       description: `2026年12月連載, 短輯詩集
 批判諸世萬物
 以詩篇為我發聲`,
@@ -1047,7 +1054,17 @@
   let activeQuote = '';
   let activeUpsideDownChar = '';
 
-  function getQuoteLayout(length) {
+  function getQuoteLayout(quote) {
+    // An array specifies the vertical columns in reading order.
+    if (Array.isArray(quote)) {
+      const cols = quote.length;
+      const rows = Math.max(...quote.map(column => column.length));
+      const rect = quoteFieldEl.getBoundingClientRect();
+      const cellSize = Math.floor(Math.min(rect.width / cols, rect.height / rows));
+      return { cols, rows, cellSize };
+    }
+
+    const length = quote.length;
     if (!isMobileViewport()) {
       const cols = Math.max(2, Math.floor(Math.sqrt(length)));
       return { cols, rows: Math.ceil(length / cols), cellSize: '' };
@@ -1071,8 +1088,11 @@
   }
 
   function buildQuote(quote, upsideDownChar = '') {
-    const chars = quote.split('');
-    const { cols, rows, cellSize } = getQuoteLayout(chars.length);
+    const columns = Array.isArray(quote)
+      ? quote.map(line => line.split('**').flatMap((part, index) =>
+          Array.from(part, ch => ({ ch, emphasized: index % 2 === 1 }))))
+      : null;
+    const { cols, rows, cellSize } = getQuoteLayout(columns || quote);
 
     quoteGridEl.replaceChildren();
     if (isMobileViewport()) {
@@ -1086,11 +1106,10 @@
     }
     charEls = [];
 
-    chars.forEach((ch, i) => {
-      const colIndex = Math.floor(i / rows);
-      const rowIndex = i % rows;
+    function addChar(ch, colIndex, rowIndex, emphasized = false) {
       const span = document.createElement('span');
       span.className = 'char';
+      if (emphasized) span.classList.add('is-emphasized');
       if (upsideDownChar && ch === upsideDownChar) {
         span.classList.add('is-upside-down');
       }
@@ -1099,7 +1118,15 @@
       span.style.gridRow = (rowIndex + 1);
       quoteGridEl.appendChild(span);
       charEls.push(span);
-    });
+    }
+
+    if (columns) {
+      columns.forEach((column, col) => {
+        column.forEach(({ ch, emphasized }, row) => addChar(ch, col, row, emphasized));
+      });
+    } else {
+      quote.split('').forEach((ch, i) => addChar(ch, Math.floor(i / rows), i % rows));
+    }
 
     cachedRects = [];
     cacheRects();
