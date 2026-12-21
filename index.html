@@ -175,7 +175,7 @@
       position: absolute; bottom: 7vh; right: 6vw;
       color: rgba(0,0,0,0.92); font-size: clamp(13px, 1.1vw, 18px);
       letter-spacing: 0.6em; line-height: 2.2; text-align: right;
-      font-weight: 600; will-change: opacity;
+      font-weight: 600;
     }
 
     #menu-nav {
@@ -737,7 +737,6 @@
       el.nav.style.transform = 'translateY(-50%) translateX(' + navX.toFixed(2) + 'vw)';
       el.nav.style.opacity = p.toFixed(3);
     }
-    el.title.style.opacity = (1 - p).toFixed(3);
     el.hint.style.opacity = ((1 - p) * 0.55).toFixed(3);
   }
 
